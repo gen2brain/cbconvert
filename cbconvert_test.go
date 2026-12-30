@@ -559,6 +559,28 @@ func TestFileType(t *testing.T) {
 	}
 }
 
+func TestArchiveCompressionHintInName(t *testing.T) {
+	for _, name := range []string{"book.Brumazar.cbz", "book.gzipped.cbz"} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), name)
+			buildZip(t, path, []zipEntry{{"page.txt", []byte("hello")}})
+
+			if got := FileType(path); got != "ZIP" {
+				t.Errorf("FileType(%q) = %q, want ZIP", name, got)
+			}
+
+			conv := New(NewOptions())
+			data, err := conv.archiveFile(path, "page.txt")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(data) != "hello" {
+				t.Errorf("extracted %q, want hello", data)
+			}
+		})
+	}
+}
+
 func TestCombine(t *testing.T) {
 	tmpDir, err := os.MkdirTemp(os.TempDir(), "cbc")
 	if err != nil {

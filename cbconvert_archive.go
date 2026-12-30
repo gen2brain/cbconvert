@@ -183,6 +183,12 @@ func (c *Converter) archiveSaveTar(fileName string) error {
 	return nil
 }
 
+// Some archive matchers look for extensions anywhere in the filename. Only
+// pass the final extension so titles like "book.Brumazar.cbz" don't match .br.
+func identifyArchive(ctx context.Context, file *os.File) (archives.Format, io.Reader, error) {
+	return archives.Identify(ctx, filepath.Ext(file.Name()), file)
+}
+
 // archiveOpen identifies the archive and returns its extractor and a reader positioned at the start.
 func archiveOpen(ctx context.Context, fileName string) (io.ReadCloser, archives.Extractor, io.Reader, error) {
 	file, err := os.Open(fileName)
@@ -190,7 +196,7 @@ func archiveOpen(ctx context.Context, fileName string) (io.ReadCloser, archives.
 		return nil, nil, nil, err
 	}
 
-	format, input, err := archives.Identify(ctx, fileName, file)
+	format, input, err := identifyArchive(ctx, file)
 	if err != nil {
 		file.Close()
 		return nil, nil, nil, err
@@ -212,7 +218,7 @@ func FileType(path string) string {
 		if err == nil {
 			defer file.Close()
 
-			format, _, err := archives.Identify(context.Background(), path, file)
+			format, _, err := identifyArchive(context.Background(), file)
 			if err == nil {
 				return strings.ToUpper(strings.TrimPrefix(format.Extension(), "."))
 			}
